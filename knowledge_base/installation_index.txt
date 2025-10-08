@@ -1,0 +1,53 @@
+Installation and Image Management
+
+Note
+This is most likely only relevant for virtual installations:
+When installing VyOS ensure that the MAC address selected for your NICs is
+not a locally administered MAC address. Locally administered addresses are
+distinguished from universally administered addresses by setting (assigning
+the value of 1 to) the second-least-significant bit of the first octet of
+the address:
+Example:
+02:00:00:00:00:01
+, where the second-least-significant bit
+(
+02
+in hex) is set to
+1
+.
+Content
+Installation
+Hardware requirements
+Download
+Live installation
+Permanent installation
+PXE Boot
+Known Issues
+Virtual Environments
+Running on Libvirt Qemu/KVM
+Running on Proxmox
+Running on VMware ESXi
+Running on GNS3
+EVE-NG
+Running in Docker Container
+Cloud Environments
+Amazon AWS
+Azure
+Google Cloud Platform
+Oracle
+Bare Metal Deployment
+Supermicro A2SDi (Atom C3000)
+PC Engines APU4
+Qotom Q355G4
+Partaker i5
+Acrosser AND-J190N1
+Gowin GW-FN-1UR1-10G
+Update VyOS
+Example
+Image Management
+System rollback
+Secure Boot
+Installation
+Image Update
+Linux Kernel
+Troubleshoot

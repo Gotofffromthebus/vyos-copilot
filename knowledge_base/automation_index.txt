@@ -1,0 +1,56 @@
+VyOS Automation
+
+VyOS API
+Authentication
+API Endpoints
+Commit-confirm
+Ansible
+File contents
+Run ansible
+VyOS Terraform
+Terraform for VyOS
+Deploying VyOS in the AWS cloud
+Deploying VyOS in the Azure cloud
+Deploying VyOS in the vSphere infrastructure
+Deploying VyOS in the Google Cloud
+Napalm
+Op-mode
+Configuration
+Netmiko
+Example
+Salt
+Netmiko-proxy
+Command Scripting
+Run configuration commands
+Run operational commands
+Run commands remotely
+Other script languages
+Executing Configuration Scripts
+Executing pre-hooks/post-hooks Scripts
+Preconfig on boot
+Postconfig on boot
+VyOS cloud-init
+Config Sources
+User-data
+Cloud-config modules
+cloud-config file format
+Initial Configuration
+Command Execution at Initial Boot
+NoCloud
+Troubleshooting
+Cloud-init on Proxmox
+pyvyos
+Installation
+Getting Started
+Importing and Disabling Warnings for verify=False
+Using API Response Class
+Initializing a VyDevice Object
+Using pyvyos
+Configure, then Save File
+go-vyos
+Installation
+Getting Started
+Importing and Disabling TLS Verification
+Initializing a VyDevice Object
+Using go-vyos
+Configure, then Save File

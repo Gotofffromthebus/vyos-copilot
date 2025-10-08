@@ -1,0 +1,15 @@
+Call for Contributions
+This section needs improvements, examples and explanations.
+Please take a look at the Contributing Guide for our
+Write Documentation
+.
+VPP Dataplane
+
+VPP (Vector Packet Processing) is a high performance, packet processing stack
+that runs in user space. VyOS can use VPP as an alternative dataplane to
+the Linux kernel networking stack.
+VPP Dataplane Description
+VPP Dataplane Requirements
+VPP Dataplane Limitations
+VPP Configuration
+VPP Dataplane Troubleshooting

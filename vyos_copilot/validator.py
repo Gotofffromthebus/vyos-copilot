@@ -1,0 +1,77 @@
+# Файл: validator.py
+import sys
+from difflib import unified_diff
+
+# Убедимся, что Netmiko установлен
+try:
+    from netmiko import ConnectHandler
+    from netmiko.exceptions import NetmikoBaseException
+except ImportError:
+    sys.exit("[!] ОШИБКА: Библиотека Netmiko не найдена. Установите ее: pip install netmiko")
+
+# Параметры подключения к нашему устройству
+VYOS_PARAMS = {
+    'device_type': 'vyos',
+    'host': '192.168.0.200', # Ваш постоянный IP
+    'username': 'vyos',
+    'password': 'vyos',   # Ваш пароль
+}
+
+# Имя файла с эталонной конфигурацией
+DESIRED_STATE_FILE = "desired_state.txt"
+
+def get_desired_state(filepath: str) -> list[str]:
+    """Читает эталонную конфигурацию из файла."""
+    print(f"[Validator] Читаю эталонное состояние из '{filepath}'...")
+    try:
+        with open(filepath, 'r', encoding='utf-8') as f:
+            # Читаем, убираем пустые строки и комментарии
+            return sorted([line for line in f.read().splitlines() if line.strip() and not line.strip().startswith('#')])
+    except FileNotFoundError:
+        print(f"[!] ОШИБКА: Файл эталонной конфигурации '{filepath}' не найден.")
+        return None
+
+def get_actual_state(device_params: dict) -> list[str]:
+    """Подключается к устройству и читает его текущую конфигурацию."""
+    print(f"[Validator] Подключаюсь к {device_params['host']} для получения текущего состояния...")
+    try:
+        with ConnectHandler(**device_params) as net_connect:
+            # Команда 'show configuration commands' дает чистый вывод 'set' команд
+            output = net_connect.send_command("show configuration commands")
+            # Сортируем строки для корректного сравнения
+            return sorted([line for line in output.splitlines() if line.strip()])
+    except NetmikoBaseException as e:
+        print(f"[!] ОШИБКА: Не удалось подключиться к устройству или выполнить команду: {e}")
+        return None
+
+if __name__ == "__main__":
+    print("--- Запуск Валидатора Конфигурации VyOS ---")
+    
+    desired_state = get_desired_state(DESIRED_STATE_FILE)
+    actual_state = get_actual_state(VYOS_PARAMS)
+    
+    if desired_state is None or actual_state is None:
+        print("\n[!] Завершаю работу из-за ошибки.")
+        sys.exit(1)
+        
+    # Сравниваем конфигурации
+    if desired_state == actual_state:
+        print("\n[+] УСПЕХ: Текущая конфигурация устройства полностью соответствует эталону.")
+    else:
+        print("\n[!!!] ВНИМАНИЕ! ОБНАРУЖЕН ДРЕЙФ КОНФИГУРАЦИИ [!!!]")
+        
+        # Используем difflib, чтобы красиво показать разницу
+        diff = unified_diff(
+            desired_state,
+            actual_state,
+            fromfile='эталон (desired_state.txt)',
+            tofile='факт (устройство)',
+            lineterm='',
+        )
+        
+        print("--- РАЗЛИЧИЯ ---")
+        # Выводим только строки с изменениями
+        for line in diff:
+            if line.startswith('+') or line.startswith('-'):
+                print(line)
+        print("-----------------")

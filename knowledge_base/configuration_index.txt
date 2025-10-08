@@ -1,0 +1,18 @@
+Configuration Guide
+
+The following structure respresent the cli structure.
+Container
+Firewall
+High availability
+Interfaces
+Load-balancing
+NAT
+Policy
+PKI
+Protocols
+Service
+System
+Traffic Policy
+VPN
+VRF
+L3VPN VRFs
