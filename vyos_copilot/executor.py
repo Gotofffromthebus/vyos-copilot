@@ -1,82 +1,120 @@
-# Файл: vyos_copilot/executor.py (Финальная, отлаженная версия)
+# Файл: vyos_copilot/executor.py (Финальная, полная версия)
 import time
+import yaml
+from ping3 import ping
 from netmiko import ConnectHandler
-from netmiko.exceptions import NetmikoBaseException
+from netmiko.exceptions import NetmikoBaseException, NetmikoTimeoutException, NetmikoAuthenticationException
 
-# --- Исполнитель для команд 'set' (эта функция уже надежна) ---
+# --- Функция "Предполетной проверки" ---
+def wait_for_device(device_params: dict) -> bool:
+    host_ip = device_params.get('host')
+    print(f"\n[Init] Проверяю доступность устройства {host_ip}...")
+    
+    while True:
+        try:
+            net_connect = ConnectHandler(**device_params)
+            net_connect.disconnect()
+            print(f"[+] Устройство {host_ip} онлайн и готово к работе.")
+            return True
+        except (NetmikoTimeoutException, ConnectionRefusedError):
+            print(f"[Init] Устройство {host_ip} недоступно. Повторная попытка через 15 секунд...")
+            time.sleep(15)
+        except NetmikoAuthenticationException:
+            print(f"[!] ОШИБКА ПОДКЛЮЧЕНИЯ: Ошибка аутентификации.")
+            print(f"[!] Проверьте правильность логина и пароля в вашем .env файле.")
+            return False
+        except Exception as e:
+            print(f"[!] НЕИЗВЕСТНАЯ ОШИБКА ПОДКЛЮЧЕНИЯ: {type(e).__name__} - {e}")
+            return False
+
+# --- Функция проверки инвентаря ---
+def check_inventory_status(inventory_file: str = "inventory.yaml"):
+    print(f"\n[Inventory Check] Начинаю проверку состояния устройств из файла {inventory_file}...")
+    try:
+        with open(inventory_file, 'r') as f:
+            inventory = yaml.safe_load(f)
+    except FileNotFoundError:
+        print(f"[!] ОШИБКА: Инвентарный файл '{inventory_file}' не найден.")
+        return
+    except Exception as e:
+        print(f"[!] ОШИБКА: Не удалось прочитать инвентарный файл: {e}")
+        return
+
+    devices = inventory.get('devices', [])
+    if not devices:
+        print("[!] Инвентарный файл пуст или имеет неверный формат.")
+        return
+
+    print("\n--- Отчет о состоянии сети ---")
+    print(f"{'Имя устройства':<20} {'IP-адрес':<18} {'Статус'}")
+    print(f"{'-'*20} {'-'*18} {'-'*10}")
+
+    for device in devices:
+        name = device.get('name', 'N/A')
+        host = device.get('host', 'N/A')
+        
+        if host == 'N/A':
+            print(f"{name:<20} {host:<18} {'ОШИБКА: нет IP'}")
+            continue
+
+        delay = ping(host, timeout=1)
+
+        if delay is None or delay is False:
+            status = "OFFLINE"
+        else:
+            status = f"ONLINE ({round(delay * 1000, 2)} ms)"
+            
+        print(f"{name:<20} {host:<18} {status}")
+    
+    print("-" * 50)
+
+# --- Исполнитель для команд 'set' ---
 def execute_config_change(config_commands: list, device_params: dict):
-    if not config_commands:
-        print("[Executor] Нет команд для применения."); return
-    
+    if not config_commands: print("[Executor] Нет команд для применения."); return
     print("\n[Executor] Начинаю сессию для изменения конфигурации...")
-    
     device_params['device_type'] = 'vyos'
-    
     try:
         with ConnectHandler(**device_params) as net_connect:
             print("[Executor] Соединение установлено.")
-            
             print("\n[PLAN] Команды для применения:")
             for cmd in config_commands:
                 print(f"  -> {cmd}")
-
             confirmation = input("Применить эти изменения? (yes/no): ").lower()
             if confirmation not in ['y', 'yes']:
                 print("[APPLY] Отклонено пользователем."); return
-                
             print("\n[APPLY] Выполняю транзакцию...")
-            
             net_connect.config_mode()
             output = net_connect.send_config_set(config_commands)
             print("[Executor] Команды отправлены.")
-            
             print("[APPLY] Применяю конфигурацию (commit)...")
             commit_output = net_connect.commit()
-            
             print("[APPLY] Сохраняю конфигурацию (save)...")
             save_output = net_connect.send_command_timing("save")
-            
             net_connect.exit_config_mode()
-
             full_output = commit_output + "\n" + save_output
             if "Saving configuration to" in full_output or "Done" in full_output:
                 print(full_output)
                 print("\n[+] УСПЕХ! Конфигурация применена и сохранена.")
             else:
-                # Мягкая проверка, так как save может быть "молчаливым"
                 print("\n[!] ВНИМАНИЕ: Commit выполнен, но не удалось автоматически подтвердить сохранение.")
-                print("[!] Пожалуйста, проверьте конфигурацию на устройстве вручную.")
-
     except NetmikoBaseException as e:
         print(f"\n[!] ОШИБКА Netmiko во время конфигурации: {type(e).__name__} - {e}")
-    except Exception as e:
-        print(f"\n[!] ОШИБКА: {e}")
 
-# --- Исполнитель для команд 'show' (ФИНАЛЬНАЯ, САМАЯ НАДЕЖНАЯ ВЕРСИЯ) ---
+# --- Исполнитель для команд 'show' ---
 def execute_show_command(intent_json: dict, device_params: dict):
     print("\n[Executor] Выполняю 'show' команду...")
     action = intent_json.get("action")
     command_to_run = ""
-    
     device_params['device_type'] = 'vyos'
-    
     if action == "show_interfaces":
         command_to_run = "show interfaces"
     elif action == "show_hostname":
         command_to_run = "show system host-name"
-        
     if not command_to_run:
         print(f"[Executor] Неизвестная 'show' команда: {action}."); return
     try:
         with ConnectHandler(**device_params) as net_connect:
-            # **ИСПРАВЛЕНИЕ**: Используем самый "тупой" и надежный метод
-            # Увеличиваем таймаут и отключаем любую обработку вывода
-            output = net_connect.send_command(
-                command_to_run, 
-                read_timeout=20, 
-                strip_prompt=False, 
-                strip_command=False
-            )
-        print("\n--- ВЫВОД ОТ УСТРОЙСТВА (сырой режим) ---\n" + output + "\n-----------------------------------------")
+            output = net_connect.send_command_timing(command_to_run)
+        print("\n--- ВЫВОД ОТ УСТРОЙСТВА ---\n" + output + "\n---------------------------")
     except NetmikoBaseException as e:
         print(f"\n[!] ОШИБКА Netmiko: {type(e).__name__} - {e}")

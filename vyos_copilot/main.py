@@ -1,19 +1,36 @@
-# Файл: vyos_copilot/main.py
+# Файл: vyos_copilot/main.py (Финальная, исправленная версия)
 import sys
 import chromadb
+
+# --- Импортируем все наши модули и функции ---
+# Модуль конфигурации, который читает .env файл
+from .config import VYOS_PARAMS 
+# Функции для работы с базой знаний (RAG)
 from .knowledge import setup_and_index_knowledge_base, find_relevant_context
+# Наш "мозг"
 from .ai_brain import translate_intent_to_json
+# Наш "оркестратор"
 from .orchestrator import generate_vyos_config
-from .executor import execute_config_change, execute_show_command
+# Наш "исполнитель" со всеми навыками
+from .executor import execute_config_change, execute_show_command, wait_for_device, check_inventory_status
+
 
 def main():
-    vyos_params = { 'device_type': 'vyos', 'host': '192.168.0.200', 'username': 'vyos', 'password': 'vyos' }
+    # --- ШАГ 1: Предполетная проверка ---
+    # Контроллер будет терпеливо ждать, пока устройство не появится в сети
+    # Параметры подключения он берет из импортированного VYOS_PARAMS
+    if not wait_for_device(VYOS_PARAMS):
+        sys.exit(1) # Завершаем работу, если ошибка не связана с ожиданием (например, неверный пароль)
+
+    # --- ШАГ 2: Подготовка базы знаний RAG ---
     db_client = chromadb.PersistentClient(path="vyos_db")
     vyos_collection = db_client.get_or_create_collection(name="vyos_full_docs")
     setup_and_index_knowledge_base(vyos_collection, knowledge_dir="knowledge_base")
-    print("\n--- AI VyOS Controller (RAG Edition, Final) ---")
+
+    print("\n--- AI VyOS Controller (Full, Final Version) ---")
     print("Готов к работе.")
     
+    # --- ШАГ 3: Основной интерактивный цикл ---
     while True:
         try:
             user_intent_text = input("\nvyos-ai> ")
@@ -22,16 +39,21 @@ def main():
             
             context = find_relevant_context(user_intent_text, vyos_collection)
             intent_json = translate_intent_to_json(user_intent_text, context)
+            
             action = intent_json.get("action")
             
             if not isinstance(action, str):
                 print("[!] AI не смог определить действие."); continue
 
-            if action.startswith("set_"):
+            # Распределяем задачи в зависимости от действия
+            if action.startswith("set_") or action.startswith("configure_"):
                 vyos_config_list = generate_vyos_config(intent_json)
-                execute_config_change(vyos_config_list, vyos_params)
+                execute_config_change(vyos_config_list, VYOS_PARAMS)
             elif action.startswith("show_"):
-                execute_show_command(intent_json, vyos_params)
+                execute_show_command(intent_json, VYOS_PARAMS)
+            elif action == "check_inventory":
+                # Передаем имя файла из нашего инвентаря
+                check_inventory_status("inventory.yaml")
             else:
                 print(f"[!] Неизвестный тип действия: '{action}'.")
         except KeyboardInterrupt:

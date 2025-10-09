@@ -1,21 +1,18 @@
-# Файл: validator.py
+# Файл: validator.py (Исправленная версия, читающая .env)
 import sys
 from difflib import unified_diff
 
-# Убедимся, что Netmiko установлен
+# --- ИЗМЕНЕНИЕ: Импортируем наш модуль конфигурации и Netmiko ---
 try:
+    # Эта строка импортирует наш словарь VYOS_PARAMS из config.py
+    from vyos_copilot.config import VYOS_PARAMS
     from netmiko import ConnectHandler
     from netmiko.exceptions import NetmikoBaseException
-except ImportError:
-    sys.exit("[!] ОШИБКА: Библиотека Netmiko не найдена. Установите ее: pip install netmiko")
+except ImportError as e:
+    sys.exit(f"[!] ОШИБКА: Не удалось импортировать модуль: {e.name}.\n[!] Убедитесь, что вы запускаете скрипт из корневой папки проекта 'vyos-copilot' и ваше виртуальное окружение активировано.")
 
-# Параметры подключения к нашему устройству
-VYOS_PARAMS = {
-    'device_type': 'vyos',
-    'host': '192.168.0.200', # Ваш постоянный IP
-    'username': 'vyos',
-    'password': 'vyos',   # Ваш пароль
-}
+# --- ИЗМЕНЕНИЕ: Удаляем "зашитые" параметры ---
+# VYOS_PARAMS = { ... } # Этот блок больше не нужен
 
 # Имя файла с эталонной конфигурацией
 DESIRED_STATE_FILE = "desired_state.txt"
@@ -33,6 +30,11 @@ def get_desired_state(filepath: str) -> list[str]:
 
 def get_actual_state(device_params: dict) -> list[str]:
     """Подключается к устройству и читает его текущую конфигурацию."""
+    # Проверяем, что параметры загрузились из .env
+    if not device_params.get('host'):
+        print("[!] ОШИБКА: Не удалось загрузить параметры подключения. Проверьте ваш .env файл и config.py.")
+        return None
+
     print(f"[Validator] Подключаюсь к {device_params['host']} для получения текущего состояния...")
     try:
         with ConnectHandler(**device_params) as net_connect:
@@ -48,6 +50,7 @@ if __name__ == "__main__":
     print("--- Запуск Валидатора Конфигурации VyOS ---")
     
     desired_state = get_desired_state(DESIRED_STATE_FILE)
+    # Используем импортированный VYOS_PARAMS
     actual_state = get_actual_state(VYOS_PARAMS)
     
     if desired_state is None or actual_state is None:
@@ -71,7 +74,11 @@ if __name__ == "__main__":
         
         print("--- РАЗЛИЧИЯ ---")
         # Выводим только строки с изменениями
+        has_diff = False
         for line in diff:
             if line.startswith('+') or line.startswith('-'):
                 print(line)
+                has_diff = True
+        if not has_diff:
+             print("Различия найдены, но они могут быть в порядке строк или в пустых строках.")
         print("-----------------")
