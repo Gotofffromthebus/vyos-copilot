@@ -1,0 +1,46 @@
+# Файл: docker-compose.yml (Финальная, самая надежная версия)
+
+services:
+  # Наш контроллер
+  copilot:
+    build: .
+    container_name: vyos_copilot_app
+    env_file:
+      - .env
+    tty: true
+    stdin_open: true
+    network_mode: host]
+    depends_on:
+      # Copilot ждет УСПЕШНОГО завершения сервиса ollama-setup
+      ollama-setup:
+        condition: service_completed_successfully
+
+  # Основной сервер Ollama с проверкой "здоровья"
+  ollama:
+    image: ollama/ollama
+    container_name: ollama_server
+    volumes:
+      - ./ollama_data:/root/.ollama
+    network_mode: host
+    healthcheck:
+      # Проверяем готовность сервера его же собственной командой
+      test: [ "CMD", "ollama", "list" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # Сервис-настройщик, который ждет "здорового" сервера
+  ollama-setup:
+    image: ollama/ollama
+    container_name: ollama_setup_job
+    command: "pull phi3:mini"
+    volumes:
+      - ./ollama_data:/root/.ollama
+    network_mode: host
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+volumes:
+  ollama_data:

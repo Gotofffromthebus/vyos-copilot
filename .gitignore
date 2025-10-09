@@ -11,3 +11,5 @@ __pycache__/
 *.pyo
 .DS_Store
 .env
+# Локально скачанные AI-модели
+ollama_data/
