@@ -11,6 +11,8 @@ services:
       - OLLAMA_BASE_URL=http://host.docker.internal:11434/v1
     tty: true
     stdin_open: true
+    volumes:
+      - ./vyos_db:/app/vyos_db
     depends_on:
       # Copilot ждет УСПЕШНОГО завершения сервиса ollama-setup
       ollama-setup:
