@@ -1,5 +1,6 @@
 # Файл: vyos_copilot/main.py (Финальная, исправленная версия с валидацией)
 import sys
+import unicodedata
 import chromadb
 
 # --- Импортируем все наши модули и функции ---
@@ -15,6 +16,21 @@ from .orchestrator import generate_vyos_config
 from .executor import execute_config_change, execute_show_command, wait_for_device, check_inventory_status
 # Валидатор команд
 from .command_validator import validate_command
+
+
+def _sanitize_text(text: str) -> str:
+    """Очищает ввод от не печатаемых/битых символов и нормализует пробелы."""
+    if not isinstance(text, str):
+        return ""
+    try:
+        # Удаляем непечатаемые символы и NUL-байты
+        cleaned = text.replace("\x00", "")
+        cleaned = "".join(ch for ch in cleaned if ch.isprintable())
+        # Нормализуем пробелы
+        cleaned = " ".join(cleaned.split())
+        return cleaned
+    except Exception:
+        return text or ""
 
 
 def main():
@@ -38,9 +54,12 @@ def main():
             user_intent_text = input("\nvyos-ai> ")
             if not user_intent_text.strip(): continue
             if user_intent_text.lower() in ['exit', 'quit']: break
-            
-            context = find_relevant_context(user_intent_text, vyos_collection)
-            intent_json = translate_intent_to_json(user_intent_text, context)
+
+            # Санитизируем ввод прежде чем отдавать в RAG/LLM
+            safe_user_text = _sanitize_text(user_intent_text)
+
+            context = find_relevant_context(safe_user_text, vyos_collection)
+            intent_json = translate_intent_to_json(safe_user_text, context)
             
             action = intent_json.get("action")
             

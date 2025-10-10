@@ -123,7 +123,8 @@ def execute_show_command(intent_json: dict, device_params: dict):
     
     # === FIREWALL КОМАНДЫ ===
     elif action == "show_firewall_rules":
-        command_to_run = "show firewall name"
+        # Общая сводка правил во всех сетах
+        command_to_run = "show firewall"
     
     # === DHCP КОМАНДЫ ===
     elif action == "show_dhcp_status":
@@ -133,7 +134,12 @@ def execute_show_command(intent_json: dict, device_params: dict):
         print(f"[Executor] Неизвестная 'show' команда: {action}."); return
     try:
         with ConnectHandler(**device_params) as net_connect:
-            output = net_connect.send_command_timing(command_to_run)
-        print("\n--- ВЫВОД ОТ УСТРОЙСТВА ---\n" + output + "\n---------------------------")
+            # Отключаем пагинацию, чтобы show отдавал весь вывод сразу
+            try:
+                net_connect.send_command_timing("set terminal length 0")
+            except Exception:
+                pass
+            output = net_connect.send_command(command_to_run)
+        print("\n--- ВЫВОД ОТ УСТРОЙСТВА ---\n" + (output or "<пусто>") + "\n---------------------------")
     except NetmikoBaseException as e:
         print(f"\n[!] ОШИБКА Netmiko: {type(e).__name__} - {e}")

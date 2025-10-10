@@ -46,8 +46,14 @@ def setup_and_index_knowledge_base(collection, knowledge_dir: str):
 
 def find_relevant_context(query_text: str, collection) -> str:
     print(f"\n[RAG] Ищу релевантный контекст по запросу: '{query_text}'")
-    query_embedding = embedding_model.encode([query_text]).tolist()
-    results = collection.query(query_embeddings=query_embedding, n_results=3)
-    context = "\n---\n".join(results['documents'][0])
-    print(f"[RAG] Найден релевантный контекст.")
-    return context
+    try:
+        # Страхуемся от битых символов/невалидного ввода
+        safe_query = " ".join((query_text or "").split())
+        query_embedding = embedding_model.encode([safe_query]).tolist()
+        results = collection.query(query_embeddings=query_embedding, n_results=2)
+        context = "\n---\n".join(results.get('documents', [[""]])[0])
+        print(f"[RAG] Найден релевантный контекст.")
+        return context
+    except Exception as e:
+        print(f"[RAG] Ошибка поиска контекста: {e}. Использую пустой контекст.")
+        return ""
