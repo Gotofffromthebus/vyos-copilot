@@ -26,7 +26,7 @@ def translate_intent_to_json(user_intent: str, knowledge_base: str) -> dict:
     You MUST strictly follow the JSON structure with "action", "target", and "parameters" keys.
     
     SUPPORTED ACTIONS:
-    - "set_description", "show_interfaces", "set_hostname", "set_ip_address"
+    - "set_description", "show_interfaces", "show_hostname", "set_hostname", "set_ip_address"
     - "create_vlan", "assign_interface_to_vlan", "show_vlans"
     - "add_static_route", "set_default_gateway", "show_routes"
     - "create_firewall_rule", "show_firewall_rules"
@@ -47,6 +47,10 @@ def translate_intent_to_json(user_intent: str, knowledge_base: str) -> dict:
     EXAMPLE 2 (show interfaces):
     USER INTENT: "show me the interfaces"
     JSON OUTPUT: {{"action": "show_interfaces", "target": null, "parameters": null}}
+
+    EXAMPLE 2b (show hostname):
+    USER INTENT: "покажи имя хоста"
+    JSON OUTPUT: {{"action": "show_hostname", "target": null, "parameters": null}}
     
     EXAMPLE 3 (set hostname):
     USER INTENT: "set router hostname to core-gw"
