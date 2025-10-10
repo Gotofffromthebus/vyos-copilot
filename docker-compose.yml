@@ -21,7 +21,8 @@ services:
   tests:
     build: .
     container_name: vyos_copilot_tests
-    command: pytest -q
+    entrypoint: ["pytest"]
+    command: ["-q"]
     tty: true
     stdin_open: true
     environment:
