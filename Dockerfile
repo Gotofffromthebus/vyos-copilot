@@ -12,6 +12,7 @@ COPY knowledge_base/ ./knowledge_base/
 COPY scripts/ ./scripts/
 COPY .env .
 # ... добавьте сюда другие файлы типа inventory.yaml, если используете
+COPY tests/ ./tests/
 
 # <<< НОВЫЙ ШАГ >>>
 # Копируем наш скрипт точки входа
