@@ -105,13 +105,19 @@ def execute_show_command(intent_json: dict, device_params: dict):
     print("\n[Executor] Выполняю 'show' команду...")
     action = intent_json.get("action")
     command_to_run = ""
+    alt_commands: list[str] = []
     device_params['device_type'] = 'vyos'
     
     # === БАЗОВЫЕ КОМАНДЫ ===
     if action == "show_interfaces":
         command_to_run = "show interfaces"
     elif action == "show_hostname":
+        # На разных версиях VyOS встречаются варианты: host-name / hostname
         command_to_run = "show system host-name"
+        alt_commands = [
+            "show system hostname",
+            "show host name"
+        ]
     
     # === VLAN КОМАНДЫ ===
     elif action == "show_vlans":
@@ -140,6 +146,16 @@ def execute_show_command(intent_json: dict, device_params: dict):
             except Exception:
                 pass
             output = net_connect.send_command(command_to_run)
+            # Если команда не поддерживается, пробуем альтернативные варианты
+            if (not output) or ("Invalid command" in output and alt_commands):
+                for alt in alt_commands:
+                    try:
+                        alt_out = net_connect.send_command(alt)
+                        if alt_out and "Invalid command" not in alt_out:
+                            output = alt_out
+                            break
+                    except Exception:
+                        continue
         print("\n--- ВЫВОД ОТ УСТРОЙСТВА ---\n" + (output or "<пусто>") + "\n---------------------------")
     except NetmikoBaseException as e:
         print(f"\n[!] ОШИБКА Netmiko: {type(e).__name__} - {e}")
