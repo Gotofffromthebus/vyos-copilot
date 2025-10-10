@@ -14,9 +14,8 @@ services:
     volumes:
       - ./vyos_db:/app/vyos_db
     depends_on:
-      # Copilot ждет УСПЕШНОГО завершения сервиса ollama-setup
-      ollama-setup:
-        condition: service_completed_successfully
+      ollama:
+        condition: service_healthy
 
   tests:
     build: .
@@ -47,15 +46,7 @@ services:
       start_period: 10s
 
   # Сервис-настройщик, который ждет "здорового" сервера
-  ollama-setup:
-    image: ollama/ollama
-    container_name: ollama_setup_job
-    command: "pull phi3:mini"
-    volumes:
-      - ./ollama_data:/root/.ollama
-    depends_on:
-      ollama:
-        condition: service_healthy
+  
 
 volumes:
   ollama_data:

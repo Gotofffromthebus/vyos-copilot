@@ -10,7 +10,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY vyos_copilot/ ./vyos_copilot/
 COPY knowledge_base/ ./knowledge_base/
 COPY scripts/ ./scripts/
-COPY .env .
 # ... добавьте сюда другие файлы типа inventory.yaml, если используете
 COPY tests/ ./tests/
 

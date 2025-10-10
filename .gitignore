@@ -1,3 +1,12 @@
+.env
+vyos_db/
+ollama_data/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.sqlite3
 # Виртуальное окружение
 venv/
 venv-py312/
