@@ -10,9 +10,10 @@ except ImportError as e:
 print("[Init] Загружаю локальную модель для векторизации...")
 try:
     embedding_model = SentenceTransformer('all-MiniLM-L6-v2')
-    db_client = chromadb.PersistentClient(path="vyos_db")
 except Exception as e:
-     sys.exit(f"[!] КРИТИЧЕСКАЯ ОШИБКА: Не удалось инициализировать RAG: {e}")
+    # Не останавливаем весь процесс; дадим работать без RAG
+    print(f"[!] ОШИБКА: Не удалось загрузить модель эмбеддингов: {e}. RAG будет отключен.")
+    embedding_model = None
 print("[Init] Инициализация 'Библиотекаря' RAG завершена.")
 
 def setup_and_index_knowledge_base(collection, knowledge_dir: str):
@@ -39,6 +40,9 @@ def setup_and_index_knowledge_base(collection, knowledge_dir: str):
         sys.exit("[!] Не найдено документов для индексации.");
 
     print(f"[RAG] Найдено {len(all_docs)} фрагментов. Создаю векторы (это может занять несколько минут)...")
+    if embedding_model is None:
+        print("[RAG] Модель эмбеддингов недоступна. Пропускаю индексацию.")
+        return
     embeddings = embedding_model.encode(all_docs, show_progress_bar=True).tolist()
     
     collection.add(embeddings=embeddings, documents=all_docs, ids=[f"doc_{i}" for i in range(len(all_docs))])
@@ -49,6 +53,9 @@ def find_relevant_context(query_text: str, collection) -> str:
     try:
         # Страхуемся от битых символов/невалидного ввода
         safe_query = " ".join((query_text or "").split())
+        if embedding_model is None:
+            print("[RAG] Модель эмбеддингов недоступна. Возвращаю пустой контекст.")
+            return ""
         query_embedding = embedding_model.encode([safe_query]).tolist()
         results = collection.query(query_embeddings=query_embedding, n_results=2)
         context = "\n---\n".join(results.get('documents', [[""]])[0])
