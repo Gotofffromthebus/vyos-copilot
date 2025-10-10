@@ -129,7 +129,7 @@ docker compose run --rm -e PYTHONPATH=/app tests
 
 ## Лицензия
 
-[Укажите лицензию]
+MIT — см. файл `LICENSE`.
 
 ## Автор
 
