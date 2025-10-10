@@ -1,5 +1,6 @@
 # Файл: vyos_copilot/ai_brain.py (Финальная версия со всеми примерами)
 import sys
+import os
 import json
 from pprint import pprint
 try:
@@ -10,7 +11,7 @@ except ImportError:
 # --- Настройка AI ---
 try:
     local_client = OpenAI(base_url='http://localhost:11434/v1', api_key='ollama')
-    LLM_MODEL = "phi3:mini"
+    LLM_MODEL = os.getenv("OLLAMA_MODEL", "phi3:mini")
     # Пробный запрос, чтобы убедиться, что Ollama сервер доступен
     local_client.chat.completions.create(model=LLM_MODEL, messages=[{"role": "user", "content": "test"}], max_tokens=1)
 except Exception:
@@ -108,7 +109,8 @@ def translate_intent_to_json(user_intent: str, knowledge_base: str) -> dict:
             model=LLM_MODEL,
             messages=[{"role": "system", "content": system_prompt}],
             response_format={"type": "json_object"},
-            temperature=0.0
+            temperature=0.0,
+            max_tokens=128
         )
         json_text = response.choices[0].message.content
         json_output = json.loads(json_text)
