@@ -18,6 +18,17 @@ services:
       ollama-setup:
         condition: service_completed_successfully
 
+  tests:
+    build: .
+    container_name: vyos_copilot_tests
+    command: pytest -q
+    tty: true
+    stdin_open: true
+    environment:
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./:/app
+
   # Основной сервер Ollama с проверкой "здоровья"
   ollama:
     image: ollama/ollama
