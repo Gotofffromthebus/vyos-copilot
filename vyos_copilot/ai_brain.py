@@ -10,7 +10,7 @@ except ImportError:
 
 # --- Настройка AI ---
 try:
-    local_client = OpenAI(base_url='http://localhost:11434/v1', api_key='ollama')
+    local_client = OpenAI(base_url=os.getenv('OLLAMA_BASE_URL', 'http://ollama:11434/v1'), api_key='ollama')
     LLM_MODEL = os.getenv("OLLAMA_MODEL", "phi3:mini")
     # Пробный запрос, чтобы убедиться, что Ollama сервер доступен
     local_client.chat.completions.create(model=LLM_MODEL, messages=[{"role": "user", "content": "test"}], max_tokens=1)
