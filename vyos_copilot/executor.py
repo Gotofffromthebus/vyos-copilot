@@ -106,10 +106,29 @@ def execute_show_command(intent_json: dict, device_params: dict):
     action = intent_json.get("action")
     command_to_run = ""
     device_params['device_type'] = 'vyos'
+    
+    # === БАЗОВЫЕ КОМАНДЫ ===
     if action == "show_interfaces":
         command_to_run = "show interfaces"
     elif action == "show_hostname":
         command_to_run = "show system host-name"
+    
+    # === VLAN КОМАНДЫ ===
+    elif action == "show_vlans":
+        command_to_run = "show interfaces vlan"
+    
+    # === ROUTING КОМАНДЫ ===
+    elif action == "show_routes":
+        command_to_run = "show ip route"
+    
+    # === FIREWALL КОМАНДЫ ===
+    elif action == "show_firewall_rules":
+        command_to_run = "show firewall name"
+    
+    # === DHCP КОМАНДЫ ===
+    elif action == "show_dhcp_status":
+        command_to_run = "show dhcp server leases"
+    
     if not command_to_run:
         print(f"[Executor] Неизвестная 'show' команда: {action}."); return
     try:

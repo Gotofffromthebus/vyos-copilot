@@ -1,4 +1,4 @@
-# Файл: vyos_copilot/main.py (Финальная, исправленная версия)
+# Файл: vyos_copilot/main.py (Финальная, исправленная версия с валидацией)
 import sys
 import chromadb
 
@@ -13,6 +13,8 @@ from .ai_brain import translate_intent_to_json
 from .orchestrator import generate_vyos_config
 # Наш "исполнитель" со всеми навыками
 from .executor import execute_config_change, execute_show_command, wait_for_device, check_inventory_status
+# Валидатор команд
+from .command_validator import validate_command
 
 
 def main():
@@ -45,8 +47,16 @@ def main():
             if not isinstance(action, str):
                 print("[!] AI не смог определить действие."); continue
 
+            # === ВАЛИДАЦИЯ КОМАНДЫ ===
+            is_valid, validation_errors = validate_command(intent_json)
+            if not is_valid:
+                print("[!] Ошибки валидации команды:")
+                for error in validation_errors:
+                    print(f"  - {error}")
+                continue
+
             # Распределяем задачи в зависимости от действия
-            if action.startswith("set_") or action.startswith("configure_"):
+            if action.startswith("set_") or action.startswith("configure_") or action.startswith("create_") or action.startswith("add_"):
                 vyos_config_list = generate_vyos_config(intent_json)
                 execute_config_change(vyos_config_list, VYOS_PARAMS)
             elif action.startswith("show_"):
