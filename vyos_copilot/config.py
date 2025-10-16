@@ -13,6 +13,27 @@ VYOS_PARAMS = {
     'password': os.getenv('VYOS_PASSWORD'),
 }
 
+# --- Настройки AI модели ---
+# Режим работы: 'local' (Ollama) или 'cloud' (OpenAI/Anthropic)
+AI_MODE = os.getenv('AI_MODE', 'local').lower()
+
+# Настройки для локальной модели (Ollama)
+OLLAMA_BASE_URL = os.getenv('OLLAMA_BASE_URL', 'http://localhost:11434/v1')
+OLLAMA_MODEL = os.getenv('OLLAMA_MODEL', 'phi3:mini')
+
+# Настройки для облачных моделей
+OPENAI_API_KEY = os.getenv('OPENAI_API_KEY')
+OPENAI_MODEL = os.getenv('OPENAI_MODEL', 'gpt-4o-mini')  # Более доступная модель
+
+ANTHROPIC_API_KEY = os.getenv('ANTHROPIC_API_KEY')
+ANTHROPIC_MODEL = os.getenv('ANTHROPIC_MODEL', 'claude-3-5-sonnet-20241022')
+
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
+GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-flash-latest')  # Автоматически использует последнюю flash модель
+
+# Выбор провайдера для облачного режима
+CLOUD_PROVIDER = os.getenv('CLOUD_PROVIDER', 'gemini').lower()  # 'openai', 'anthropic' или 'gemini'
+
 # Проверяем, что все переменные были загружены
 if not all(VYOS_PARAMS.values()):
     # Печатаем None, если переменная не найдена, для отладки
